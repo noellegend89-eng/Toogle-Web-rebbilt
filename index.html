@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TOLGOGE PROXIES</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #071426;
+      color: white;
+      padding: 20px;
+    }
+    .container {
+      max-width: 650px;
+      margin: auto;
+    }
+    header {
+      text-align: center;
+      padding: 30px 10px;
+    }
+    h1 { color: #42a5ff; }
+    .card {
+      background: #10243c;
+      padding: 20px;
+      border-radius: 12px;
+      margin: 15px 0;
+    }
+    .price {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #29425d;
+    }
+    input, textarea, button {
+      width: 100%;
+      padding: 13px;
+      margin-top: 10px;
+      border: 0;
+      border-radius: 7px;
+      font-size: 15px;
+    }
+    button {
+      background: #168cff;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .muted { color: #b8c8da; }
+    .message {
+      background: #193653;
+      padding: 10px;
+      border-radius: 8px;
+      margin: 8px 0;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>TOLGOGE PROXIES</h1>
+    <p class="muted">Reliable proxy packages and customer support</p>
+  </header>
+
+  <section class="card">
+    <h2>Proxy Packages</h2>
+    <div class="price"><span>750MB</span><b>$3.50</b></div>
+    <div class="price"><span>2GB</span><b>$8.50</b></div>
+    <div class="price"><span>50GB Monthly</span><b>$140</b></div>
+    <p class="muted">Choose a package and request it through our chat.</p>
+  </section>
+
+  <section class="card">
+    <h2>Chat with us</h2>
+    <input id="username" placeholder="Enter your username">
+    <div id="messages"></div>
+    <textarea id="message" placeholder="Write your message..."></textarea>
+    <button onclick="sendMessage()">Send Message</button>
+    <p id="chatStatus" class="muted"></p>
+  </section>
+
+  <section class="card">
+    <h2>Customer Reviews</h2>
+    <div id="reviews"></div>
+    <textarea id="review" placeholder="Write your review..."></textarea>
+    <button onclick="sendReview()">Submit Review</button>
+    <p id="reviewStatus" class="muted">Reviews are checked before publication.</p>
+  </section>
+</div>
+
+<script>
+const chatId = localStorage.getItem("tolgoge_chat_id") ||
+  crypto.randomUUID();
+localStorage.setItem("tolgoge_chat_id", chatId);
+
+async function sendMessage() {
+  const username = document.getElementById("username").value.trim();
+  const message = document.getElementById("message").value.trim();
+  if (!username || !message) {
+    alert("Enter your username and message.");
+    return;
+  }
+
+  try {
+    const response = await fetch("/api/messages", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({chatId, username, message})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Message failed");
+    document.getElementById("message").value = "";
+    loadMessages();
+  } catch (error) {
+    document.getElementById("chatStatus").textContent = error.message;
+  }
+}
+
+async function loadMessages() {
+  const username = document.getElementById("username").value.trim();
+  if (!username) return;
+  try {
+    const response = await fetch("/api/messages?chatId=" + encodeURIComponent(chatId));
+    const data = await response.json();
+    document.getElementById("messages").innerHTML = "";
+    (data.messages || []).forEach(item => {
+      const div = document.createElement("div");
+      div.className = "message";
+      div.textContent = (item.sender === "admin" ? "Support: " : "You: ") + item.message;
+      document.getElementById("messages").appendChild(div);
+    });
+  } catch {}
+}
+
+async function sendReview() {
+  const review = document.getElementById("review").value.trim();
+  if (!review) return alert("Write your review first.");
+  try {
+    const response = await fetch("/api/reviews", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({review})
+    });
+    if (!response.ok) throw new Error("Could not submit review");
+    document.getElementById("review").value = "";
+    document.getElementById("reviewStatus").textContent =
+      "Review submitted for approval.";
+  } catch (error) {
+    document.getElementById("reviewStatus").textContent = error.message;
+  }
+}
+
+async function loadReviews() {
+  try {
+    const response = await fetch("/api/reviews");
+    const data = await response.json();
+    const area = document.getElementById("reviews");
+    area.innerHTML = "";
+    (data.reviews || []).forEach(item => {
+      const div = document.createElement("div");
+      div.className = "message";
+      div.textContent = item.review;
+      area.appendChild(div);
+    });
+  } catch {}
+}
+
+setInterval(loadMessages, 4000);
+setInterval(loadReviews, 10000);
+loadReviews();
+</script>
+</body>
+</html>
